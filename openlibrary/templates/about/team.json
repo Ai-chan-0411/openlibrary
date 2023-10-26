@@ -49,6 +49,15 @@
     "ol_key": ""
   },
   {
+    "name": "Charles Horn",
+    "title": "Open Libraries Partnerships & Data Engineer",
+    "roles": ["staff"],
+    "projects": ["Imports"],
+    "departments": ["engineering"],
+    "photo_path": "http://blog.archive.org/wp-content/uploads/2023/04/NLW2023_Charles-1024x1024.png",
+    "ol_key": "hornc"
+  },
+  {
     "name": "Ben Deitch",
     "title": "Engineering Fellow",
     "roles": ["fellow-2024"],
