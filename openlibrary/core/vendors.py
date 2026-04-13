@@ -460,7 +460,7 @@ class AmazonCreatorsAPI:
         item_ids = asins if isinstance(asins, list) else [asins]
         try:
             products = self.api.get_items(item_ids) or []
-        except Exception as e:  # noqa: BLE001 — SDK raises heterogeneous exceptions
+        except Exception as e:
             logger.error(
                 f"AmazonCreatorsAPI fetch failed for: {', '.join(item_ids)}: {e}",
                 exc_info=True,
