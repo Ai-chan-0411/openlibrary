@@ -416,9 +416,12 @@ class AmazonCreatorsAPI:
         # Required for ol-home0 which has no direct internet access. See #10310.
         if proxy_url:
             try:
-                from creatorsapi_python_sdk.api_client import ApiClient
-                from creatorsapi_python_sdk.configuration import Configuration as CreatorsConfig
-                from creatorsapi_python_sdk.rest import RESTClientObject as CreatorsRESTClient
+                from creatorsapi_python_sdk.configuration import (
+                    Configuration as CreatorsConfig,
+                )
+                from creatorsapi_python_sdk.rest import (
+                    RESTClientObject as CreatorsRESTClient,
+                )
 
                 configuration = CreatorsConfig()
                 configuration.proxy = proxy_url
@@ -488,9 +491,7 @@ class AmazonCreatorsAPI:
         # Creators API: offers_v2 replaces offers
         offers_v2 = getattr(product, 'offers_v2', None)
         listing = (
-            offers_v2
-            and getattr(offers_v2, 'listings', None)
-            and offers_v2.listings[0]
+            offers_v2 and getattr(offers_v2, 'listings', None) and offers_v2.listings[0]
         )
         price = listing and listing.price
 
@@ -556,24 +557,26 @@ class AmazonCreatorsAPI:
         _GENERIC_NODES = {'Books', 'Subjects', 'Departments'}
         # Exclude Amazon-internal node names: UUIDs, anything containing 'ASIN',
         # and nodes that are clearly promotional/campaign labels.
-        _UUID_RE = re.compile(r'^[0-9a-f]{8}-[0-9a-f]{4}-', re.I)
+        _UUID_RE = re.compile(r'^[0-9a-f]{8}-[0-9a-f]{4}-', re.IGNORECASE)
         _INTERNAL_TERMS = re.compile(
             r'ASIN|^Test node|^Sponsored|^Textbook Rental|^Special Offer'
             r'|Challenge Faves|Goodreads',
-            re.I,
+            re.IGNORECASE,
         )
         browse_node_info = getattr(product, 'browse_node_info', None)
         browse_nodes = (
-            browse_node_info
-            and getattr(browse_node_info, 'browse_nodes', None)
+            browse_node_info and getattr(browse_node_info, 'browse_nodes', None)
         ) or []
         categories = uniq(
             name
             for node in browse_nodes
             for name in (
                 [getattr(node, 'context_free_name', None)]
-                + ([getattr(node.ancestor, 'context_free_name', None)]
-                   if getattr(node, 'ancestor', None) else [])
+                + (
+                    [getattr(node.ancestor, 'context_free_name', None)]
+                    if getattr(node, 'ancestor', None)
+                    else []
+                )
             )
             if name
             and name not in _GENERIC_NODES
@@ -593,10 +596,12 @@ class AmazonCreatorsAPI:
         price_savings_pct = savings and getattr(savings, 'percentage', None)
         saving_basis = price and getattr(price, 'saving_basis', None)
         saving_basis_money = saving_basis and getattr(saving_basis, 'money', None)
-        list_price = saving_basis_money and getattr(saving_basis_money, 'display_amount', None)
+        list_price = saving_basis_money and getattr(
+            saving_basis_money, 'display_amount', None
+        )
 
         # Variant images (alternate covers: back, spine, etc.)
-        variants = images and getattr(images, 'variants', None) or []
+        variants = (images and getattr(images, 'variants', None)) or []
         image_variants = [
             v.large.url
             for v in variants
@@ -613,7 +618,9 @@ class AmazonCreatorsAPI:
             # Creators API: price is OfferPriceV2 → price.money.display_amount
             'price': price and price.money and price.money.display_amount,
             'price_amt': (
-                price and price.money and price.money.amount
+                price
+                and price.money
+                and price.money.amount
                 and int(100 * price.money.amount)
             ),
             'title': (

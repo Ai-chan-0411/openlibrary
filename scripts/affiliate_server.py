@@ -57,7 +57,11 @@ from infogami import config
 from openlibrary.config import load_config as openlibrary_load_config
 from openlibrary.core import cache, stats
 from openlibrary.core.imports import Batch, ImportItem
-from openlibrary.core.vendors import AmazonAPI, AmazonCreatorsAPI, clean_amazon_metadata_for_load
+from openlibrary.core.vendors import (
+    AmazonAPI,
+    AmazonCreatorsAPI,
+    clean_amazon_metadata_for_load,
+)
 from openlibrary.plugins.upstream.utils import setup_requests
 from openlibrary.utils.dateutil import WEEK_SECS
 from openlibrary.utils.isbn import (
@@ -714,14 +718,21 @@ def load_config(configfile):
 
     if all(creators_args):
         web.amazon_api = AmazonCreatorsAPI(
-            *creators_args, version=creators_version, throttling=0.9, proxy_url=http_proxy_url
+            *creators_args,
+            version=creators_version,
+            throttling=0.9,
+            proxy_url=http_proxy_url,
         )
         logger.info("AmazonCreatorsAPI Initialized")
     elif all(legacy_args):
-        web.amazon_api = AmazonAPI(*legacy_args, throttling=0.9, proxy_url=http_proxy_url)
+        web.amazon_api = AmazonAPI(
+            *legacy_args, throttling=0.9, proxy_url=http_proxy_url
+        )
         logger.info("AmazonAPI (legacy PA-API) Initialized")
     else:
-        raise RuntimeError(f"{configfile} is missing required amazon_creators_api or amazon_api keys.")
+        raise RuntimeError(
+            f"{configfile} is missing required amazon_creators_api or amazon_api keys."
+        )
 
 
 def setup_env():
