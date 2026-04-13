@@ -7,6 +7,7 @@ from types import MappingProxyType
 from typing import Any, Literal, TypedDict
 
 import requests
+from amazon_creatorsapi import AmazonCreatorsApi, Country
 from dateutil import parser as isoparser
 from paapi5_python_sdk.api.default_api import DefaultApi
 from paapi5_python_sdk.api_client import Configuration
@@ -364,6 +365,238 @@ def is_dvd(book) -> bool:
         physical_format = None
 
     return 'dvd' in [product_group, physical_format]
+
+
+class AmazonCreatorsAPI:
+    """
+    Amazon Creators API wrapper — replacement for AmazonAPI (PA-API 5.0).
+
+    Uses the `python-amazon-paapi` library (amazon_creatorsapi module).
+    Auth: OAuth 2.0 credential_id + credential_secret instead of AWS key+secret.
+    Exposes the same public interface as AmazonAPI so it is a drop-in replacement
+    in affiliate_server.py.
+
+    See: https://affiliate-program.amazon.com/creatorsapi/docs/en-us/introduction
+    Migration: https://affiliate-program.amazon.com/creatorsapi/docs/en-us/migrating-to-creatorsapi-from-paapi
+    """
+
+    def __init__(
+        self,
+        credential_id: str,
+        credential_secret: str,
+        tag: str,
+        country: str = 'US',
+        throttling: float = 0.9,
+        proxy_url: str = "",
+    ) -> None:
+        """
+        :param str credential_id: Creators API credential ID (OAuth 2.0)
+        :param str credential_secret: Creators API credential secret (OAuth 2.0)
+        :param str tag: affiliate tag string (same as before, e.g. 'internetarchi-20')
+        :param str country: two-letter country code (default 'US')
+        :param float throttling: seconds between API calls (default 0.9)
+        :param str proxy_url: HTTP proxy URL for environments without direct internet access
+        """
+        self.tag = tag
+        self.throttling = throttling
+        self.last_query_time = time.time()
+
+        self.api = AmazonCreatorsApi(
+            credential_id=credential_id,
+            credential_secret=credential_secret,
+            version="2.2",
+            tag=tag,
+            country=getattr(Country, country),
+            throttling=throttling,
+        )
+
+        # Inject proxy into underlying SDK rest client, mirroring the PA-API approach.
+        # Required for ol-home0 which has no direct internet access. See #10310.
+        if proxy_url:
+            try:
+                from creatorsapi_python_sdk.api_client import ApiClient
+                from creatorsapi_python_sdk.configuration import Configuration as CreatorsConfig
+                from creatorsapi_python_sdk.rest import RESTClientObject as CreatorsRESTClient
+
+                configuration = CreatorsConfig()
+                configuration.proxy = proxy_url
+                rest_client = CreatorsRESTClient(configuration=configuration)
+                self.api._api.api_client.rest_client = rest_client
+            except Exception:
+                logger.warning(
+                    "AmazonCreatorsAPI: could not inject proxy — "
+                    "falling back to environment-level proxy (HTTPS_PROXY)",
+                    exc_info=True,
+                )
+
+    def get_product(self, asin: str, serialize: bool = False, **kwargs):
+        if products := self.get_products([asin], **kwargs):
+            return next(self.serialize(p) if serialize else p for p in products)
+
+    def get_products(
+        self,
+        asins: list | str,
+        serialize: bool = False,
+        **kwargs,
+    ) -> list | None:
+        """
+        :param asins: One or more ASINs. Max 10 per call.
+        :param serialize: If True, run each product through serialize() before returning.
+        """
+        wait_time = 1 / self.throttling - (time.time() - self.last_query_time)
+        if wait_time > 0:
+            time.sleep(wait_time)
+        self.last_query_time = time.time()
+
+        item_ids = asins if isinstance(asins, list) else [asins]
+        try:
+            products = self.api.get_items(item_ids) or []
+        except Exception:
+            logger.error(
+                f"AmazonCreatorsAPI fetch failed for: {', '.join(item_ids)}",
+                exc_info=True,
+            )
+            return None
+
+        return products if not serialize else [self.serialize(p) for p in products]
+
+    @staticmethod
+    def serialize(product: Any) -> dict:
+        """
+        Maps a Creators API Item object to the same dict shape as AmazonAPI.serialize().
+
+        The Creators API response structure is very similar to PA-API 5.0 — same
+        nested attribute pattern with display_value properties. Key difference:
+        offers data is under `offers_v2` instead of `offers`.
+
+        Output shape is identical to AmazonAPI.serialize() so downstream code
+        (affiliate_server.py, clean_amazon_metadata_for_load, etc.) is unaffected.
+        """
+        if not product:
+            return {}
+
+        item_info = getattr(product, 'item_info', None)
+        images = getattr(product, 'images', None)
+        edition_info = item_info and getattr(item_info, 'content_info', None)
+        attribution = item_info and getattr(item_info, 'by_line_info', None)
+
+        # Creators API: offers_v2 replaces offers; listings path is the same
+        offers_v2 = getattr(product, 'offers_v2', None)
+        price = (
+            offers_v2
+            and getattr(offers_v2, 'listings', None)
+            and offers_v2.listings[0].price
+        )
+
+        brand = (
+            attribution
+            and getattr(attribution, 'brand', None)
+            and getattr(attribution.brand, 'display_value', None)
+        )
+        manufacturer = (
+            item_info
+            and getattr(item_info, 'by_line_info', None)
+            and getattr(item_info.by_line_info, 'manufacturer', None)
+            and item_info.by_line_info.manufacturer.display_value
+        )
+        product_group = (
+            item_info
+            and getattr(item_info, 'classifications', None)
+            and getattr(item_info.classifications, 'product_group', None)
+            and item_info.classifications.product_group.display_value
+        )
+
+        languages = []
+        if edition_info and getattr(edition_info, 'languages', None):
+            languages = uniq(
+                lang.display_value
+                for lang in getattr(edition_info.languages, 'display_values', [])
+                if lang.type != 'Original Language'
+            )
+
+        try:
+            publish_date = (
+                edition_info
+                and edition_info.publication_date
+                and isoparser.parse(
+                    edition_info.publication_date.display_value
+                ).strftime('%b %d, %Y')
+            )
+        except Exception:
+            logger.exception(f"AmazonCreatorsAPI.serialize({product})")
+            publish_date = None
+
+        asin_is_isbn10 = not product.asin.startswith("B")
+        isbn_13 = isbn_10_to_isbn_13(product.asin) if asin_is_isbn10 else None
+
+        book = {
+            'url': "https://www.amazon.com/dp/{}/?tag={}".format(
+                product.asin, h.affiliate_id('amazon')
+            ),
+            'source_records': [f'amazon:{product.asin}'],
+            'isbn_10': [product.asin] if asin_is_isbn10 else [],
+            'isbn_13': [isbn_13] if isbn_13 else [],
+            # Creators API: price.display_amount is unchanged; price.amount same
+            'price': price and getattr(price, 'display_amount', None),
+            'price_amt': price and getattr(price, 'amount', None) and int(
+                100 * price.amount
+            ),
+            'title': (
+                item_info
+                and item_info.title
+                and getattr(item_info.title, 'display_value', None)
+            ),
+            'cover': (
+                images.primary.large.url
+                if images
+                and images.primary
+                and images.primary.large
+                and images.primary.large.url
+                and '/01RmK+J4pJL.' not in images.primary.large.url
+                else None
+            ),
+            'authors': attribution
+            and [
+                {'name': contrib.name}
+                for contrib in (getattr(attribution, 'contributors', None) or [])
+                if contrib.role == 'Author'
+            ],
+            'contributors': attribution
+            and [
+                {'name': contrib.name, 'role': 'Translator'}
+                for contrib in (getattr(attribution, 'contributors', None) or [])
+                if contrib.role == 'Translator'
+            ],
+            'publishers': list({p for p in (brand, manufacturer) if p}),
+            **(
+                {'number_of_pages': edition_info.pages_count.display_value}
+                if (
+                    edition_info
+                    and edition_info.pages_count
+                    and edition_info.pages_count.display_value
+                )
+                else {}
+            ),
+            'edition_num': (
+                edition_info
+                and edition_info.edition
+                and edition_info.edition.display_value
+            ),
+            'publish_date': publish_date,
+            'product_group': product_group,
+            'physical_format': (
+                item_info
+                and item_info.classifications
+                and getattr(
+                    item_info.classifications.binding, 'display_value', ''
+                ).lower()
+            ),
+            **({'languages': languages} if languages else {}),
+        }
+
+        if is_dvd(book):
+            return {}
+        return book
 
 
 @public
