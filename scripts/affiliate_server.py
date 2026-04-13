@@ -704,6 +704,7 @@ def load_config(configfile):
         creators_cfg.get('client_secret'),
         creators_cfg.get('id'),
     ]
+    creators_version = creators_cfg.get('version', '3.1')
     legacy_cfg = config.get('amazon_api') or {}
     legacy_args = [
         legacy_cfg.get('key'),
@@ -713,7 +714,7 @@ def load_config(configfile):
 
     if all(creators_args):
         web.amazon_api = AmazonCreatorsAPI(
-            *creators_args, throttling=0.9, proxy_url=http_proxy_url
+            *creators_args, version=creators_version, throttling=0.9, proxy_url=http_proxy_url
         )
         logger.info("AmazonCreatorsAPI Initialized")
     elif all(legacy_args):

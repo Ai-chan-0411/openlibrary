@@ -385,6 +385,7 @@ class AmazonCreatorsAPI:
         credential_id: str,
         credential_secret: str,
         tag: str,
+        version: str = "3.1",
         country: str = 'US',
         throttling: float = 0.9,
         proxy_url: str = "",
@@ -392,7 +393,8 @@ class AmazonCreatorsAPI:
         """
         :param str credential_id: Creators API credential ID (OAuth 2.0)
         :param str credential_secret: Creators API credential secret (OAuth 2.0)
-        :param str tag: affiliate tag string (same as before, e.g. 'internetarchi-20')
+        :param str tag: affiliate tag / Application Id from the Creators API credentials portal
+        :param str version: Creators API version string from the credentials portal (e.g. '3.1')
         :param str country: two-letter country code (default 'US')
         :param float throttling: seconds between API calls (default 0.9)
         :param str proxy_url: HTTP proxy URL for environments without direct internet access
@@ -404,7 +406,7 @@ class AmazonCreatorsAPI:
         self.api = AmazonCreatorsApi(
             credential_id=credential_id,
             credential_secret=credential_secret,
-            version="2.2",
+            version=version,
             tag=tag,
             country=getattr(Country, country),
             throttling=throttling,
@@ -536,10 +538,12 @@ class AmazonCreatorsAPI:
             'source_records': [f'amazon:{product.asin}'],
             'isbn_10': [product.asin] if asin_is_isbn10 else [],
             'isbn_13': [isbn_13] if isbn_13 else [],
-            # Creators API: price.display_amount is unchanged; price.amount same
-            'price': price and getattr(price, 'display_amount', None),
-            'price_amt': price and getattr(price, 'amount', None) and int(
-                100 * price.amount
+            # Creators API: price is OfferPriceV2 with a nested Money object.
+            # PA-API had price.display_amount; Creators API has price.money.display_amount.
+            'price': price and price.money and price.money.display_amount,
+            'price_amt': (
+                price and price.money and price.money.amount
+                and int(100 * price.money.amount)
             ),
             'title': (
                 item_info
