@@ -465,14 +465,17 @@ class AmazonCreatorsAPI:
     @staticmethod
     def serialize(product: Any) -> dict:
         """
-        Maps a Creators API Item object to the same dict shape as AmazonAPI.serialize().
+        Maps a Creators API Item object to the same dict shape as AmazonAPI.serialize(),
+        plus new fields only available via the Creators API.
 
-        The Creators API response structure is very similar to PA-API 5.0 — same
-        nested attribute pattern with display_value properties. Key difference:
-        offers data is under `offers_v2` instead of `offers`.
-
-        Output shape is identical to AmazonAPI.serialize() so downstream code
-        (affiliate_server.py, clean_amazon_metadata_for_load, etc.) is unaffected.
+        New fields (not present in the legacy PA-API output):
+          isbn_13         — sourced directly from external_ids.eans (more reliable than
+                            computing from ISBN-10)
+          categories      — Amazon browse node names, usable as OL subjects
+          availability    — 'IN_STOCK', 'AVAILABLE_DATE', etc.
+          price_savings_pct — discount percentage off list price
+          list_price      — original list price string, e.g. '$17.00'
+          image_variants  — alternate cover image URLs (back cover, spine, etc.)
         """
         if not product:
             return {}
@@ -482,13 +485,14 @@ class AmazonCreatorsAPI:
         edition_info = item_info and getattr(item_info, 'content_info', None)
         attribution = item_info and getattr(item_info, 'by_line_info', None)
 
-        # Creators API: offers_v2 replaces offers; listings path is the same
+        # Creators API: offers_v2 replaces offers
         offers_v2 = getattr(product, 'offers_v2', None)
-        price = (
+        listing = (
             offers_v2
             and getattr(offers_v2, 'listings', None)
-            and offers_v2.listings[0].price
+            and offers_v2.listings[0]
         )
+        price = listing and listing.price
 
         brand = (
             attribution
@@ -529,7 +533,75 @@ class AmazonCreatorsAPI:
             publish_date = None
 
         asin_is_isbn10 = not product.asin.startswith("B")
-        isbn_13 = isbn_10_to_isbn_13(product.asin) if asin_is_isbn10 else None
+
+        # Prefer ISBN-13 from external_ids.eans (authoritative); fall back to
+        # computing it from the ISBN-10 as we did with PA-API.
+        external_ids = item_info and getattr(item_info, 'external_ids', None)
+        eans = (
+            external_ids
+            and getattr(external_ids, 'eans', None)
+            and getattr(external_ids.eans, 'display_values', None)
+        )
+        if eans:
+            isbn_13_list = [e for e in eans if len(e) == 13]
+        elif asin_is_isbn10:
+            derived = isbn_10_to_isbn_13(product.asin)
+            isbn_13_list = [derived] if derived else []
+        else:
+            isbn_13_list = []
+
+        # Browse node categories: unique context_free_name from all nodes +
+        # their immediate ancestors, excluding generic roots and Amazon-internal
+        # nodes (UUIDs, test nodes, internal campaign labels).
+        _GENERIC_NODES = {'Books', 'Subjects', 'Departments'}
+        # Exclude Amazon-internal node names: UUIDs, anything containing 'ASIN',
+        # and nodes that are clearly promotional/campaign labels.
+        _UUID_RE = re.compile(r'^[0-9a-f]{8}-[0-9a-f]{4}-', re.I)
+        _INTERNAL_TERMS = re.compile(
+            r'ASIN|^Test node|^Sponsored|^Textbook Rental|^Special Offer'
+            r'|Challenge Faves|Goodreads',
+            re.I,
+        )
+        browse_node_info = getattr(product, 'browse_node_info', None)
+        browse_nodes = (
+            browse_node_info
+            and getattr(browse_node_info, 'browse_nodes', None)
+        ) or []
+        categories = uniq(
+            name
+            for node in browse_nodes
+            for name in (
+                [getattr(node, 'context_free_name', None)]
+                + ([getattr(node.ancestor, 'context_free_name', None)]
+                   if getattr(node, 'ancestor', None) else [])
+            )
+            if name
+            and name not in _GENERIC_NODES
+            and not _UUID_RE.match(name)
+            and not _INTERNAL_TERMS.search(name)
+        )
+
+        # Availability from the buy-box listing
+        availability = (
+            listing
+            and getattr(listing, 'availability', None)
+            and getattr(listing.availability, 'type', None)
+        )
+
+        # Savings: percentage off and original list price
+        savings = price and getattr(price, 'savings', None)
+        price_savings_pct = savings and getattr(savings, 'percentage', None)
+        saving_basis = price and getattr(price, 'saving_basis', None)
+        saving_basis_money = saving_basis and getattr(saving_basis, 'money', None)
+        list_price = saving_basis_money and getattr(saving_basis_money, 'display_amount', None)
+
+        # Variant images (alternate covers: back, spine, etc.)
+        variants = images and getattr(images, 'variants', None) or []
+        image_variants = [
+            v.large.url
+            for v in variants
+            if getattr(v, 'large', None) and getattr(v.large, 'url', None)
+        ]
 
         book = {
             'url': "https://www.amazon.com/dp/{}/?tag={}".format(
@@ -537,9 +609,8 @@ class AmazonCreatorsAPI:
             ),
             'source_records': [f'amazon:{product.asin}'],
             'isbn_10': [product.asin] if asin_is_isbn10 else [],
-            'isbn_13': [isbn_13] if isbn_13 else [],
-            # Creators API: price is OfferPriceV2 with a nested Money object.
-            # PA-API had price.display_amount; Creators API has price.money.display_amount.
+            'isbn_13': isbn_13_list,
+            # Creators API: price is OfferPriceV2 → price.money.display_amount
             'price': price and price.money and price.money.display_amount,
             'price_amt': (
                 price and price.money and price.money.amount
@@ -596,6 +667,12 @@ class AmazonCreatorsAPI:
                 ).lower()
             ),
             **({'languages': languages} if languages else {}),
+            # --- Creators API additions ---
+            **({'categories': categories} if categories else {}),
+            **({'availability': availability} if availability else {}),
+            **({'price_savings_pct': price_savings_pct} if price_savings_pct else {}),
+            **({'list_price': list_price} if list_price else {}),
+            **({'image_variants': image_variants} if image_variants else {}),
         }
 
         if is_dvd(book):
