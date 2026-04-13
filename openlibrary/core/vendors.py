@@ -396,7 +396,8 @@ class AmazonCreatorsAPI:
         :param str tag: affiliate tag / Application Id from the Creators API credentials portal
         :param str version: Creators API version string from the credentials portal (e.g. '3.1')
         :param str country: two-letter country code (default 'US')
-        :param float throttling: seconds between API calls (default 0.9)
+        :param float throttling: Reduce this value to wait longer between API calls.
+            Internally used as `1 / throttling` seconds of minimum wait time.
         :param str proxy_url: HTTP proxy URL for environments without direct internet access
         """
         self.tag = tag
@@ -427,7 +428,7 @@ class AmazonCreatorsAPI:
                 configuration.proxy = proxy_url
                 rest_client = CreatorsRESTClient(configuration=configuration)
                 self.api._api.api_client.rest_client = rest_client
-            except Exception:
+            except (ImportError, AttributeError):
                 logger.warning(
                     "AmazonCreatorsAPI: could not inject proxy — "
                     "falling back to environment-level proxy (HTTPS_PROXY)",
@@ -447,6 +448,9 @@ class AmazonCreatorsAPI:
         """
         :param asins: One or more ASINs. Max 10 per call.
         :param serialize: If True, run each product through serialize() before returning.
+
+        Additional keyword args (e.g. `marketplace`, `resources`) are accepted and silently
+        ignored for drop-in compatibility with AmazonAPI.get_products callers.
         """
         wait_time = 1 / self.throttling - (time.time() - self.last_query_time)
         if wait_time > 0:
@@ -456,9 +460,9 @@ class AmazonCreatorsAPI:
         item_ids = asins if isinstance(asins, list) else [asins]
         try:
             products = self.api.get_items(item_ids) or []
-        except Exception:
+        except Exception as e:  # noqa: BLE001 — SDK raises heterogeneous exceptions
             logger.error(
-                f"AmazonCreatorsAPI fetch failed for: {', '.join(item_ids)}",
+                f"AmazonCreatorsAPI fetch failed for: {', '.join(item_ids)}: {e}",
                 exc_info=True,
             )
             return None
