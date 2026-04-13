@@ -391,8 +391,8 @@ class AmazonCreatorsAPI:
         proxy_url: str = "",
     ) -> None:
         """
-        :param str credential_id: Creators API credential ID (OAuth 2.0)
-        :param str credential_secret: Creators API credential secret (OAuth 2.0)
+        :param str credential_id: Creators API key / credential ID (OAuth 2.0)
+        :param str credential_secret: Creators API secret / credential secret (OAuth 2.0)
         :param str tag: affiliate tag / Application Id from the Creators API credentials portal
         :param str version: Creators API version string from the credentials portal (e.g. '3.1')
         :param str country: two-letter country code (default 'US')

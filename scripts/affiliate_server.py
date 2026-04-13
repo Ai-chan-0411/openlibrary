@@ -700,8 +700,8 @@ def load_config(configfile):
     # legacy PA-API (amazon_api) for side-by-side comparison during migration.
     creators_cfg = config.get('amazon_creators_api') or {}
     creators_args = [
-        creators_cfg.get('client_id'),
-        creators_cfg.get('client_secret'),
+        creators_cfg.get('key'),
+        creators_cfg.get('secret'),
         creators_cfg.get('id'),
     ]
     creators_version = creators_cfg.get('version', '3.1')
