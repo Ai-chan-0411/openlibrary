@@ -397,20 +397,26 @@ class AmazonCreatorsAPI:
         :param str version: Creators API version string from the credentials portal (e.g. '3.1')
         :param str country: two-letter country code (default 'US')
         :param float throttling: Reduce this value to wait longer between API calls.
-            Internally used as `1 / throttling` seconds of minimum wait time.
+            Minimum inter-call gap is ``1 / throttling`` seconds (same semantics as
+            AmazonAPI).  The library's internal throttle is disabled so this class
+            is the sole source of rate-limiting.
         :param str proxy_url: HTTP proxy URL for environments without direct internet access
         """
         self.tag = tag
         self.throttling = throttling
         self.last_query_time = time.time()
 
+        # Pass throttling=0 to the library so it never sleeps internally.
+        # We own the throttle loop in get_products (1/throttling semantics),
+        # matching AmazonAPI behaviour. Letting the library also sleep would
+        # double the wait time at every call.
         self.api = AmazonCreatorsApi(
             credential_id=credential_id,
             credential_secret=credential_secret,
             version=version,
             tag=tag,
             country=getattr(Country, country),
-            throttling=throttling,
+            throttling=0,
         )
 
         # Inject proxy into underlying SDK rest client, mirroring the PA-API approach.
@@ -427,7 +433,10 @@ class AmazonCreatorsAPI:
                 configuration = CreatorsConfig()
                 configuration.proxy = proxy_url
                 rest_client = CreatorsRESTClient(configuration=configuration)
-                self.api._api.api_client.rest_client = rest_client
+                # _api_client is the ApiClient instance stored directly on
+                # AmazonCreatorsApi; replace its rest_client to route all
+                # outbound HTTP through the proxy.
+                self.api._api_client.rest_client = rest_client
             except (ImportError, AttributeError):
                 logger.warning(
                     "AmazonCreatorsAPI: could not inject proxy — "
