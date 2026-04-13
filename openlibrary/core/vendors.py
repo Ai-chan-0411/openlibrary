@@ -408,7 +408,7 @@ class AmazonCreatorsAPI:
         # Lazy import: python-amazon-paapi may not be installed in all environments
         # (e.g. test runners that don't have the package). Importing here means the
         # rest of vendors.py loads fine; only AmazonCreatorsAPI instantiation fails.
-        from amazon_creatorsapi import AmazonCreatorsApi, Country  # noqa: PLC0415
+        from amazon_creatorsapi import AmazonCreatorsApi, Country
 
         # Pass throttling=0 to the library so it never sleeps internally.
         # We own the throttle loop in get_products (1/throttling semantics),
