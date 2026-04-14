@@ -302,8 +302,10 @@
     "title": "Super Librarian",
     "roles": ["volunteer"],
     "departments": ["librarians"],
-    "projects": [],
-    "photo_path": "",
+    "projects": [
+      "<a href='https://blog.openlibrary.org/2025/03/21/refining-the-open-library-catalogue/'>Catalogue Refinement</a>"
+    ],
+    "photo_path": "https://blog.openlibrary.org/files/2025/03/image.png",
     "github_id": "",
     "ol_key": ""
   },
