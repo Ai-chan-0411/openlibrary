@@ -50,7 +50,7 @@
   },
   {
     "name": "Charles Horn",
-    "title": "Open Libraries Partnerships & Data Engineer",
+    "title": "Staff Metadata Lead",
     "roles": ["staff"],
     "projects": ["Imports"],
     "departments": ["engineering"],
@@ -125,7 +125,7 @@
   },
   {
     "name": "Drini Cami",
-    "title": "Core Developer",
+    "title": "Core Maintainer",
     "roles": ["staff-active"],
     "departments": ["engineering"],
     "projects": ["Library Explorer"],
@@ -162,7 +162,7 @@
   {
     "name": "Elizabeth Mays",
     "title": "Communications Lead & Fellow",
-    "roles": ["fellow-2024"],
+    "roles": ["fellow-2024", "fellow-2026"],
     "departments": ["communications"],
     "photo_path": "https://github.com/user-attachments/assets/ce5e633e-13be-40c8-a544-2959a8657f86",
     "personal_url": "https://www.linkedin.com/in/elizabethgmays/",
@@ -201,7 +201,7 @@
     "roles": ["staff-emeritus"],
     "departments": ["design", "product"],
     "projects": ["Subjects Page", "Logo"],
-    "photo_path": "https://encrypted-tbn3.gstatic.com/images?q=tbn:ANd9GcTNXUQFbwaLB07_H8ZbzkR4EEZmhPUuoGyZZVXGuFD9raGW8uLD",
+    "photo_path": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/03/George_Oates_at_EuropeanaTech_2015.jpeg/500px-George_Oates_at_EuropeanaTech_2015.jpeg",
     "personal_url": "http://abitofgeorge.com/",
     "favorite_book_url": "",
     "github_id": "george08",
@@ -267,7 +267,7 @@
   },
   {
     "name": "Jim Champ",
-    "title": "Core Developer",
+    "title": "Core Maintainer",
     "roles": ["staff-active"],
     "departments": ["engineering"],
     "photo_path": "../../../static/images/team/Jim_Champ.png",
@@ -341,7 +341,7 @@
   },
   {
     "name": "Lisa S.",
-    "title": "Patron Services & Lead Community Librarian",
+    "title": "Patron Services & Lead Staff Librarian",
     "roles": ["staff-active", "fellow-2018"],
     "departments": ["librarians"],
     "photo_path": "../../../static/images/team/Lisa.jpg",
@@ -366,7 +366,7 @@
     "roles": ["fellow-2021"],
     "departments": ["librarians", "engineering"],
     "projects": ["Open Library Reader App"],
-    "photo_path": "",
+    "photo_path": "https://avatars.githubusercontent.com/u/886889?v=4",
     "github_id": "",
     "ol_key": ""
   },
@@ -394,7 +394,10 @@
     "title": "Super Librarian",
     "roles": ["fellow-2022"],
     "departments": ["librarians", "engineering"],
-    "projects": ["Dictionaries"],
+    "projects": [
+      "Dictionaries",
+      "<a href='https://blog.openlibrary.org/2026/03/24/featuring-nazar-kotsur-tracking-ukrainian-books-missing-from-the-digital-commons/'>Ukrainian Books</a>"
+    ],
     "photo_path": "",
     "github_id": "",
     "ol_key": ""
@@ -454,10 +457,10 @@
   {
     "name": "Roni Bhakta",
     "title": "Engineering Fellow, GSoC 2025",
-    "roles": ["fellow-2025-gsoc"],
+    "roles": ["fellow-2025-gsoc", "fellow-2026"],
     "departments": ["engineering"],
     "projects": ["<a href='https://lennyforlibraries.org'>Lenny</a>"],
-    "photo_path": "https://avatars.githubusercontent.com/u/48840444",
+    "photo_path": "https://images.ronibhakta.in/potfolio/public/me.jpeg",
     "personal_url": "https://www.ronibhakta.in/",
     "github_id": "ronibhakta1",
     "ol_key": ""
@@ -465,12 +468,12 @@
   {
     "name": "Sandy Chu",
     "title": "Engineering Fellow, GSoC 2025",
-    "roles": ["fellow-2025-gsoc"],
+    "roles": ["fellow-2025-gsoc", "fellow-2026"],
     "departments": ["engineering"],
     "projects": [
       "<a href='https://blog.openlibrary.org/2025/08/31/sandy-chu-my-internship-at-the-internet-archive/'>BookReader On-the-fly Translations</a>"
     ],
-    "photo_path": "https://avatars.githubusercontent.com/u/35463949",
+    "photo_path": "https://avatars.githubusercontent.com/u/19755171?v=4",
     "github_id": "schu96",
     "ol_key": ""
   },
@@ -487,9 +490,9 @@
   {
     "name": "Ray Berger",
     "title": "Front-end Lead",
-    "roles": ["fellow-2021"],
+    "roles": ["fellow-2021", "fellow-2026"],
     "departments": ["engineering", "product"],
-    "photo_path": "https://media.licdn.com/dms/image/C5103AQFSlUvKIjvj7Q/profile-displayphoto-shrink_400_400/0/1517569982474?e=1703721600&v=beta&t=cggoP6TJKK1ZHSewVOsrBuUrFQX5-lCHZO0l4ql2dEU",
+    "photo_path": "https://avatars.githubusercontent.com/u/921217?v=4",
     "projects": [
       "<a href='https://blog.rayberger.org/idea-to-merged-in-less-than-30-minutes'>APIs</a>"
     ],
@@ -500,8 +503,8 @@
     "title": "Core Developer",
     "roles": ["staff-emeritus"],
     "departments": ["engineering"],
-    "projects": ["bookreader"],
-    "photo_path": "https://media.licdn.com/dms/image/C4E03AQH6C946gyTtfg/profile-displayphoto-shrink_400_400/0/1516157638540?e=1703721600&v=beta&t=zope8IB5UVURTWFGFHIABjhfVDExaEoHiicIhrCiF5Y",
+    "projects": ["BookReader"],
+    "photo_path": "https://cdn.theorg.com/25d0dcc9-9e66-4a3b-8778-86779b7efbc6_thumb.jpg",
     "ol_key": "rajbot"
   },
   {
