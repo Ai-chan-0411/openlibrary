@@ -463,6 +463,18 @@
     "ol_key": ""
   },
   {
+    "name": "Sandy Chu",
+    "title": "Engineering Fellow, GSoC 2025",
+    "roles": ["fellow-2025-gsoc"],
+    "departments": ["engineering"],
+    "projects": [
+      "<a href='https://blog.openlibrary.org/2025/08/31/sandy-chu-my-internship-at-the-internet-archive/'>BookReader On-the-fly Translations</a>"
+    ],
+    "photo_path": "https://avatars.githubusercontent.com/u/35463949",
+    "github_id": "schu96",
+    "ol_key": ""
+  },
+  {
     "name": "@reshelved",
     "title": "Super Librarian",
     "roles": ["volunteer"],
